@@ -2124,7 +2124,7 @@ wheels = [
 
 [[package]]
 name = "optiland"
-version = "0.6.3"
+version = "0.7.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "matplotlib" },
@@ -2139,9 +2139,9 @@ dependencies = [
     { name = "typing-extensions" },
     { name = "vtk" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/48/dd/8d96a723e6ebd623517ed9d8c342f03bef5c14cffb363e756a6662c19eb1/optiland-0.6.3.tar.gz", hash = "sha256:72f4282ae3c147953630a1dc3fefc27c6d66d8d53d490f188509ecc029a0d0b6", size = 52849499, upload-time = "2026-10-11T13:47:51.71Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/e2/21/77e5859d60837036acf2a9f0ba3444f6c575ff1565ae5f937853e85c958a/optiland-0.7.0.tar.gz", hash = "sha256:854246bde4e87ab7e6290346a087033bee7f2d120b6224812ee08f1e6626522d", size = 59868570, upload-time = "2026-12-20T18:18:06.261Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/65/93/ef7421029e82ddd5f2849a0bebfe98d1c270d84067050d05d90e5e5ba73e/optiland-0.6.3-py3-none-any.whl", hash = "sha256:65f5e284b1d61196160242c5753737760205c45a1f9e176d5ff51009f83c5483", size = 15243068, upload-time = "2026-10-11T13:47:48.675Z" },
+    { url = "https://files.pythonhosted.org/packages/53/60/29428c3bf0467b7be3fa7dd920a45979c9e214ef4fc1e692d566f6c137d6/optiland-0.7.0-py3-none-any.whl", hash = "sha256:a99b7385dc42a9db8b63a24305ad0d93045757a552cb9b1f41102570a2d36e26", size = 15981007, upload-time = "2026-12-20T18:18:01.356Z" },
 ]
 
 [[package]]
@@ -3624,7 +3624,7 @@ requires-dist = [
     { name = "matplotlib" },
     { name = "numba", specifier = ">=0.60.0" },
     { name = "numpy" },
-    { name = "optiland", specifier = "==0.6.3" },
+    { name = "optiland", specifier = "==0.7.0" },
     { name = "scipy" },
     { name = "torch", marker = "extra == 'torch'" },
     { name = "typing-extensions", marker = "python_full_version < '3.13'", specifier = ">=4.12.2" },
