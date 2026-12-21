@@ -5,14 +5,17 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Literal
 
 import numpy as np
+import optiland.backend as be
 import pandas as pd
 from optiland.backend import to_numpy
 from optiland.psf import FFTPSF, HuygensPSF, ScalarFFTPSF, ScalarHuygensPSF, VectorialFFTPSF, VectorialHuygensPSF
+from optiland.visualization.system.utils import transform
 
 from visisipy.optiland.analysis.helpers import set_field, set_wavelength
 from visisipy.types import SampleSize
 
 if TYPE_CHECKING:
+    from optiland.optic import Optic
     from optiland.psf.base import BasePSF
 
     from visisipy.backend import AnalysisRegistry
@@ -56,6 +59,35 @@ def _effective_pupil_sampling(pupil_sampling: int | SampleSize) -> int:
         raise ValueError("Pupil sampling must be at least 32 for FFT PSF calculation.")
 
     return np.floor(32 * np.sqrt(2) ** (np.log2(pupil_sampling) - 5)).astype(int)
+
+
+def _fft_psf_extent(psf: FFTPSF) -> tuple[float, float]:
+    """Calculate the FFT PSF extent (μm) from the paraxial working F-number, as in Optiland <= 0.6.3.
+
+    Optiland 0.7.0 derives the extent from real ray angles, which no longer matches OpticStudio.
+    """
+    pixel_pitch = psf.wavelengths[0].value * psf._get_working_FNO() * (psf.num_rays - 1) / psf.grid_size  # ruff: ignore[private-member-access]
+    return psf.psf.shape[1] * pixel_pitch, psf.psf.shape[0] * pixel_pitch
+
+
+def _huygens_pixel_pitch(optic: Optic, field: tuple[float, float], wavelength: float, image_size: int) -> float:
+    """Calculate the Huygens PSF pixel pitch (mm) as in Optiland <= 0.6.3.
+
+    The image covers the larger of the geometric spot and five Airy disk radii. Optiland 0.7.0 changed this
+    automatic extent, so the pitch is passed explicitly.
+    """
+    rays = optic.trace(Hx=field[0], Hy=field[1], wavelength=wavelength, distribution="hexapolar", num_rays=6)
+    valid = rays.i > 0
+    if be.any(valid):
+        rx, ry, _ = transform(rays.x[valid], rays.y[valid], rays.z[valid], optic.image_surface, is_global=True)
+        geometric_extent = float(be.max(be.hypot(rx - be.mean(rx), ry - be.mean(ry))))
+    else:
+        geometric_extent = 0.0
+
+    working_fno = HuygensPSF(optic, field, wavelength, num_rays=32, image_size=2, pixel_pitch=1.0)._get_working_FNO()  # ruff: ignore[private-member-access]
+    ideal_extent = 5.0 * working_fno * 1.22 * wavelength * 1e-3
+
+    return 2 * max(geometric_extent, ideal_extent) / (image_size - 1)
 
 
 class OptilandPSFMixin:
@@ -108,7 +140,7 @@ class OptilandPSFMixin:
         )
 
         # psf._get_psf_units returns tuples of single-element or scalar arrays, depending on the computation backend.
-        psf_extent_x, psf_extent_y = (x.item(0) for x in psf._get_psf_units(psf.psf))  # ruff: ignore[private-member-access]
+        psf_extent_x, psf_extent_y = _fft_psf_extent(psf)
         index = np.linspace(-psf_extent_x / 2, psf_extent_x / 2, psf.psf.shape[0])
         columns = np.linspace(-psf_extent_y / 2, psf_extent_y / 2, psf.psf.shape[1])
 
@@ -165,6 +197,7 @@ class OptilandPSFMixin:
             wavelength=wavelength,
             num_rays=int(pupil_sampling),
             image_size=int(image_sampling),
+            pixel_pitch=_huygens_pixel_pitch(self.backend.optic, normalized_field, wavelength, int(image_sampling)),
         )
 
         psf_extent_x, psf_extent_y = (x.item(0) for x in psf._get_psf_units(psf.psf))  # ruff: ignore[private-member-access]
