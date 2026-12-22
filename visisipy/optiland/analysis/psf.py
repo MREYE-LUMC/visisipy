@@ -66,7 +66,8 @@ def _fft_psf_extent(psf: FFTPSF) -> tuple[float, float]:
 
     Optiland 0.7.0 derives the extent from real ray angles, which no longer matches OpticStudio.
     """
-    pixel_pitch = psf.wavelengths[0].value * psf._get_working_FNO() * (psf.num_rays - 1) / psf.grid_size  # ruff: ignore[private-member-access]
+    working_fno = float(psf._get_working_FNO())  # ruff: ignore[private-member-access]
+    pixel_pitch = float(psf.wavelengths[0].value) * working_fno * (psf.num_rays - 1) / psf.grid_size
     return psf.psf.shape[1] * pixel_pitch, psf.psf.shape[0] * pixel_pitch
 
 
@@ -84,10 +85,12 @@ def _huygens_pixel_pitch(optic: Optic, field: tuple[float, float], wavelength: f
     else:
         geometric_extent = 0.0
 
-    working_fno = HuygensPSF(optic, field, wavelength, num_rays=32, image_size=2, pixel_pitch=1.0)._get_working_FNO()  # ruff: ignore[private-member-access]
+    # A minimal PSF is created to obtain the working F-number.
+    probe = HuygensPSF(optic, field, wavelength, num_rays=32, image_size=2, pixel_pitch=1.0)
+    working_fno = float(probe._get_working_FNO())  # ruff: ignore[private-member-access]
     ideal_extent = 5.0 * working_fno * 1.22 * wavelength * 1e-3
 
-    return 2 * max(geometric_extent, ideal_extent) / (image_size - 1)
+    return 2 * max(geometric_extent, ideal_extent) / max(image_size - 1, 1)
 
 
 class OptilandPSFMixin:
